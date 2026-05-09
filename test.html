@@ -1,0 +1,68 @@
+﻿<!DOCTYPE html>
+<html><head><script>
+console.log("[AIPPY] Iframe injected! HTML length:", document.documentElement.innerHTML.length);
+window.onerror=function(msg,src,line,col,err){
+  console.error("[AIPPY GAME ERROR]", msg, line);
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;top:0;left:0;right:0;background:rgba(200,0,0,1);color:#fff;padding:20px;font:16px monospace;z-index:2147483647;word-break:break-all;max-height:50vh;overflow:auto;border-bottom:5px solid yellow;';
+  d.innerHTML='<b>[ð¨ æ¸¸æè¿è¡æ¥é]</b><br><br><b>ä¿¡æ¯:</b> '+msg+'<br><b>è¡å·:</b> '+line+'<br><br><i>è¿éå¸¸æ¯å ä¸ºAIçæçä»£ç æBugï¼æ¯å¦æªå®ä¹çåéï¼ãè¯·ç¹å»å¤é¨çâä¸é®ä¿®Bugâæé®ã</i>';
+  try { (document.body || document.documentElement).appendChild(d); } catch(e){}
+  try { window.parent.postMessage({type:'GAME_ERROR',message:msg+(err&&err.stack?'\n'+err.stack:''),line:line},'*'); } catch(e){}
+  return false;
+};
+window.addEventListener('unhandledrejection', function(event) {
+  console.error("[AIPPY PROMISE ERROR]", event.reason);
+  window.onerror("Unhandled Promise Rejection: " + (event.reason ? event.reason.message || event.reason : 'Unknown'), '', 0, 0, event.reason);
+});
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Neon Beat</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;touch-action:none;overscroll-behavior:none;user-select:none;overflow:hidden}
+canvas{display:block}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H,state='menu',score=0,combo=0,maxCombo=0,lives=3,speed=3,spawnRate=60,tick=0,notes=[],particles=[],effects=[];
+const COLS=['#ff00ff','#00ffff','#ffff00','#ff6600','#00ff88'];
+const KEYS=[['A','S','D','F'],['ArrowLeft','ArrowDown','ArrowUp','ArrowRight']];
+const lanes=4;
+let laneW,hitY,laneX=[];
+let keyState={},btnPress={};
+function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;laneW=Math.min(W/lanes,120);const off=(W-laneW*lanes)/2;for(let i=0;i<lanes;i++)laneX[i]=off+i*laneW+laneW/2;hitY=H-120}
+window.addEventListener('resize',resize);resize();
+function glow(color,blur=20){ctx.shadowColor=color;ctx.shadowBlur=blur}
+function noGlow(){ctx.shadowBlur=0}
+function spawnNote(){const l=Math.floor(Math.random()*lanes);notes.push({l,y:-30,hit:false,miss:false,color:COLS[l]})}
+function addParticles(x,y,color){for(let i=0;i<12;i++)particles.push({x,y,vx:(Math.random()-0.5)*8,vy:(Math.random()-3)*6,life:1,color})}
+function addEffect(x,y,text,color){effects.push({x,y,text,color,life:1,scale:1})}
+function hitNote(lane){const n=notes.find(n=>!n.hit&&!n.miss&&n.l===lane&&Math.abs(n.y-hitY)<60);
+if(n){n.hit=true;combo++;if(combo>maxCombo)maxCombo=combo;const diff=Math.abs(n.y-hitY);let pts=diff<20?100:diff<40?70:50;score+=pts*(1+Math.floor(combo/10));addParticles(laneX[lane],hitY,n.color);addEffect(laneX[lane],hitY-40,diff<20?'PERFECT!':diff<40?'GREAT!':'GOOD',n.color)}
+else{combo=0}}
+document.addEventListener('keydown',e=>{if(state!=='play')return;['a','s','d','f'].forEach((k,i)=>{if(e.key.toLowerCase()===k&&!keyState[k]){keyState[k]=true;hitNote(i)}});['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'].forEach((k,i)=>{if(e.key===k&&!keyState[k]){keyState[k]=true;hitNote(i)}})});
+document.addEventListener('keyup',e=>{keyState[e.key]=true;delete keyState[e.key.toLowerCase()];delete keyState[e.key]});
+function getTouchLane(tx){for(let i=0;i<lanes;i++){const x=laneX[i];if(Math.abs(tx-x)<laneW/2)return i}return -1}
+c.addEventListener('touchstart',e=>{e.preventDefault();[...e.changedTouches].forEach(t=>{if(state==='menu'){state='play';return}if(state==='over'){reset();return}if(t.clientY>H-160){const l=getTouchLane(t.clientX);if(l>=0){btnPress[l]=true;hitNote(l)}}})},{passive:false});
+c.addEventListener('touchend',e=>{e.preventDefault();[...e.changedTouches].forEach(t=>{const l=getTouchLane(t.clientX);if(l>=0)btnPress[l]=false})},{passive:false});
+c.addEventListener('click',e=>{if(state==='menu'){state='play'}else if(state==='over'){reset()}});
+function reset(){score=0;combo=0;maxCombo=0;lives=3;speed=3;spawnRate=60;tick=0;notes=[];particles=[];effects=[];state='play'}
+function drawBG(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a0015');g.addColorStop(1,'#000820');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+for(let i=0;i<=lanes;i++){const x=laneX[0]-laneW/2+i*laneW;ctx.strokeStyle='rgba(255,0,255,0.15)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+for(let y=0;y<H;y+=60){const a=0.05+0.03*Math.sin(tick*0.02+y);ctx.strokeStyle=`rgba(0,255,255,${a})`;ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(laneX[0]-laneW/2,y);ctx.lineTo(laneX[lanes-1]+laneW/2,y);ctx.stroke()}}
+function drawHitZone(){for(let i=0;i<lanes;i++){const x=laneX[i];const pressed=btnPress[i];ctx.strokeStyle=COLS[i];ctx.lineWidth=pressed?4:2;glow(COLS[i],pressed?30:10);ctx.beginPath();ctx.arc(x,hitY,28,0,Math.PI*2);ctx.stroke();if(pressed){ctx.fillStyle=COLS[i]+'44';ctx.fill()}noGlow();ctx.fillStyle=COLS[i];ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillText(['A','S','D','F'][i],x,hitY+5)}}
+function drawNotes(){notes.forEach(n=>{if(n.hit||n.miss)return;const x=laneX[n.l];glow(n.color,25);ctx.fillStyle=n.color;ctx.beginPath();ctx.roundRect(x-laneW/2+8,n.y-18,laneW-16,36,8);ctx.fill();noGlow()})}
+function drawParticles(){particles.forEach(p=>{ctx.globalAlpha=p.life;glow(p.color,10);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,4*p.life,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;noGlow()})}
+function drawEffects(){effects.forEach(e=>{ctx.globalAlpha=e.life;ctx.fillStyle=e.color;glow(e.color,15);ctx.font=`bold ${Math.floor(20*e.scale)}px monospace`;ctx.textAlign='center';ctx.fillText(e.text,e.x,e.y);ctx.globalAlpha=1;noGlow()})}
+function drawHUD(){ctx.fillStyle='#fff';ctx.font='bold 22px monospace';ctx.textAlign='left';glow('#00ffff',10);ctx.fillText('SCORE: '+score,20,40);noGlow();ctx.fillStyle='#ff00ff';glow('#ff00ff',10);ctx.fillText('COMBO: x'+combo,20,68);noGlow();ctx.fillStyle='#ffff00';for(let i=0;i<3;i++){ctx.fillStyle=i<lives?'#ff4466':'#333';glow('#ff4466',i<lives?8:0);ctx.fillText('â¥',W-40-i*30,40);noGlow()}}
+function drawMenu(){ctx.fillStyle='rgba(0,0,20,0.85)';ctx.fillRect(0,0,W,H);const cy=H/2;glow('#ff00ff',40);ctx.fillStyle='#ff00ff';ctx.font='bold 52px monospace';ctx.textAlign='center';ctx.fillText('NEON BEAT',W/2,cy-80);noGlow();glow('#00ffff',20);ctx.fillStyle='#00ffff';ctx.font='18px monospace';ctx.fillText('CYBERPUNK RHYTHM',W/2,cy-40);noGlow();ctx.fillStyle='#ffff00';ctx.font='16px monospace';ctx.fillText('Keys: A S D F  or  Arrow Keys',W/2,cy+20);ctx.fillStyle='rgba(255,255,255,0.7)';ctx.fillText('Tap lanes at bottom on mobile',W/2,cy+50);glow('#00ff88',15);ctx.fillStyle='#00ff88';ctx.font='bold 22px monospace';ctx.fillText('[ TAP / PRESS TO START ]',W/2,cy+100);noGlow()}
+function drawOver(){ctx.fillStyle='rgba(0,0,10,0.88)';ctx.fillRect(0,0,W,H);glow('#ff4466',30);ctx.fillStyle='#ff4466';ctx.font='bold 46px monospace';ctx.textAlign='center';ctx.fillText('GAME OVER',W/2,H/2-80);noGlow();glow('#ffff00',15);ctx.fillStyle='#ffff00';ctx.font='24px monospace';ctx.fillText('SCORE: '+score,W/2,H/2-20);ctx.fillStyle='#00ffff';ctx.fillText('BEST COMBO: x'+maxCombo,W/2,H/2+20);noGlow();glow('#00ff88',15);ctx.fillStyle='#00ff88';ctx.font='bold 22px monospace';ctx.fillText('[ TAP TO RETRY ]',W/2,H/2+80);noGlow()}
+function drawBtnLabels(){ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='12px monospace';ctx.textAlign='center';for(let i=0;i<lanes;i++)ctx.fillText('TAP',laneX[i],H-70)}
+function update(){if(state!=='play')return;tick++;speed=3+Math.floor(score/500)*0.5;spawnRate=Math.max(20,60-Math.floor(score/300)*3);if(tick%spawnRate===0)spawnNote();notes.forEach(n=>{if(!n.hit&&!n.miss)n.y+=speed;if(!n.miss&&!n.hit&&n.y>hitY+60){n.miss=true;lives--;combo=0;if(lives<=0){state='over'}}});notes=notes.filter(n=>n.y<H+50);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.3;p.life-=0.04});particles=particles.filter(p=>p.life>0);effects.forEach(e=>{e.y-=1.5;e.life-=0.03;e.scale=1+0.3*(1-e.life)});effects=effects.filter(e=>e.life>0)}
+function loop(){ctx.clearRect(0,0,W,H);drawBG();if(state==='menu'){drawMenu()}else if(state==='over'){drawOver()}else{drawNotes();drawHitZone();drawBtnLabels();drawParticles();drawEffects();drawHUD()}update();requestAnimationFrame(loop)}
+loop();
+</script>
+</body></html>

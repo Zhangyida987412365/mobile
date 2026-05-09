@@ -1,0 +1,43 @@
+name: Build iOS IPA (No Codesign)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch: # 允许在 GitHub 网页上手动点击运行
+
+jobs:
+  build-ios:
+    name: Build iOS App
+    runs-on: macos-latest
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v3
+
+      - name: ⚙️ Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: 📦 Install dependencies
+        run: flutter pub get
+
+      - name: 🍎 Build iOS (Unsigned)
+        run: |
+          flutter build ios --release --no-codesign
+          
+      - name: 🗜️ Package into IPA
+        run: |
+          # 建立 Payload 目录并把编译好的 Runner.app 塞进去压缩
+          mkdir -p build/ios/iphoneos/Payload
+          mv build/ios/iphoneos/Runner.app build/ios/iphoneos/Payload/
+          cd build/ios/iphoneos
+          zip -qq -r -9 Aippy-iOS-Unsigned.ipa Payload
+          
+      - name: 🚀 Upload IPA Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: Aippy-iOS-Unsigned
+          path: build/ios/iphoneos/Aippy-iOS-Unsigned.ipa
