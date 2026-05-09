@@ -25,7 +25,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Future<void> _fetchNotifications() async {
     try {
       // 请求真实的服务端数据，暂时为了展示全网动态，省略了传特定 userId
-      final response = await http.get(Uri.parse('http://192.168.11.46:3000/api/mobile-notifications'));
+      final response = await http.get(Uri.parse('http://192.140.182.73:3000/api/mobile-notifications'));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
@@ -53,7 +53,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Future<void> _markAllAsRead() async {
     try {
       final response = await http.post(
-        Uri.parse('http://192.168.11.46:3000/api/mobile-notifications'),
+        Uri.parse('http://192.140.182.73:3000/api/mobile-notifications'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({}),
       );

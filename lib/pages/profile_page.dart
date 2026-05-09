@@ -44,7 +44,7 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
     setState(() => _loadingMap[mode] = true);
     try {
       final response = await http.get(
-        Uri.parse('http://192.168.11.46:3000/api/creations?page=1&limit=20&mode=$mode&userId=cmoutv1ye0000yw9yx80fmhod&t=${DateTime.now().millisecondsSinceEpoch}'),
+        Uri.parse('http://192.140.182.73:3000/api/creations?page=1&limit=20&mode=$mode&userId=cmoutv1ye0000yw9yx80fmhod&t=${DateTime.now().millisecondsSinceEpoch}'),
         headers: {'Connection': 'close', 'Accept': 'application/json'},
       );
       if (response.statusCode == 200) {

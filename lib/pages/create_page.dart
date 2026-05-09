@@ -70,7 +70,7 @@ class _CreatePageState extends State<CreatePage> with SingleTickerProviderStateM
     try {
       // 请求我们刚刚在服务端写的手机端专用 API
       final response = await http.post(
-        Uri.parse('http://192.168.11.46:3000/api/mobile-generate'),
+        Uri.parse('http://192.140.182.73:3000/api/mobile-generate'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'prompt': prompt}),
       );

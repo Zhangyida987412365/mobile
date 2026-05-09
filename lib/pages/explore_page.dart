@@ -63,7 +63,7 @@ class _ExplorePageState extends State<ExplorePage> {
 
     try {
       final response = await http.get(
-        Uri.parse('http://192.168.11.46:3000/api/creations?page=$_currentPage&limit=16&t=${DateTime.now().millisecondsSinceEpoch}'),
+        Uri.parse('http://192.140.182.73:3000/api/creations?page=$_currentPage&limit=16&t=${DateTime.now().millisecondsSinceEpoch}'),
         headers: {
           'Connection': 'close',
           'Accept': 'application/json',

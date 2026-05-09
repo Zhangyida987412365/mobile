@@ -125,7 +125,7 @@ class _GameSwiperPageState extends State<GameSwiperPage> {
 
     try {
       final response = await http.get(
-        Uri.parse('http://192.168.11.46:3000/api/creations?page=$_currentPage&limit=10&t=${DateTime.now().millisecondsSinceEpoch}'),
+        Uri.parse('http://192.140.182.73:3000/api/creations?page=$_currentPage&limit=10&t=${DateTime.now().millisecondsSinceEpoch}'),
         headers: {
           'Connection': 'close',
           'User-Agent': 'Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
@@ -340,7 +340,7 @@ class _GameSwiperPageState extends State<GameSwiperPage> {
 
   Future<void> _checkUnreadNotifications() async {
     try {
-      final response = await http.get(Uri.parse('http://192.168.11.46:3000/api/mobile-notifications'));
+      final response = await http.get(Uri.parse('http://192.140.182.73:3000/api/mobile-notifications'));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
